@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.15)
 
 project(Splitflap
-    VERSION 0.1.0
+    VERSION 0.1.1
     LANGUAGES CXX
 )
 
@@ -89,12 +89,21 @@ add_library(splitflap_core OBJECT
     source/Shaders.cpp
     source/Splitflap.h
     source/Splitflap.cpp
+    source/ArenaPresets.h
+    source/ArenaPresets.cpp
 )
 
 target_include_directories(splitflap_core PUBLIC source)
 target_link_libraries(splitflap_core PUBLIC ffgl::sdk)
 target_compile_definitions(splitflap_core PUBLIC SPLITFLAP_VERSION="${PROJECT_VERSION}")
 set_target_properties(splitflap_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
+# Arena-native presets (presets/arena/**.xml, built by arena_presets.py),
+# written into Resolume's preset folder on first load under a ledger keyed by
+# SF01. See source/ArenaPresets.h.
+# Anywhere but Resolume it writes nothing.
+include(cmake/ArenaPresets.cmake)
+arena_presets_embed(splitflap_core "${CMAKE_CURRENT_SOURCE_DIR}/presets/arena" SF01)
 
 find_package(Threads REQUIRED)
 target_link_libraries(splitflap_core PUBLIC Threads::Threads)

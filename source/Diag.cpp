@@ -8,6 +8,8 @@
 
 #if defined( _WIN32 )
 	#include <windows.h>
+#else
+	#include <sys/stat.h>
 #endif
 
 namespace splitflap::diag
@@ -18,7 +20,8 @@ constexpr const char* kAppName = "splitflap";
 
 std::mutex g_mutex;
 std::string g_path;
-bool g_ready = false;
+bool g_wanted = false;///< init() has been called: log from the first line on
+bool g_ready  = false;///< the folder is made and g_path names the file
 
 /// Last message logged under each key, for stateChanged. A handful of keys for
 /// the life of the process -- there is no eviction because there is nothing to
@@ -73,8 +76,14 @@ void createDirectories( const std::string& path )
 	}
 	CreateDirectoryA( path.c_str(), nullptr );
 #else
-	std::string command = "mkdir -p '" + path + "'";
-	(void)std::system( command.c_str() );
+	// mkdir(2) on each prefix, never `mkdir -p` through a shell: the shell
+	// cost 3 to 8 ms in the constructor, which a host times (Arena 7.29
+	// deletes the SDK's prototype mid-instantiateGL behind a slow one), and a
+	// quote anywhere in the path ended its quoting, so no folder and no log
+	// (`sftest --construct`).
+	for( size_t i = 1; i <= path.size(); ++i )
+		if( i == path.size() || path[ i ] == '/' )
+			::mkdir( path.substr( 0, i ).c_str(), 0755 );
 #endif
 }
 
@@ -92,11 +101,31 @@ std::string timestamp( const char* format )
 	return buffer;
 }
 
+/// The folder, the file's name and the build line, on the first line logged.
+/// Under g_mutex.
+void openLog()
+{
+	const std::string directory = logDirectory();
+	createDirectories( directory );
+#if defined( _WIN32 )
+	g_path = directory + "\\" + kAppName + "." + timestamp( "%Y-%m-%d" ) + ".log";
+#else
+	g_path = directory + "/" + kAppName + "." + timestamp( "%Y-%m-%d" ) + ".log";
+#endif
+	g_ready = true;
+	std::ofstream file( g_path, std::ios::app );
+	if( file )
+		file << timestamp( "%Y-%m-%dT%H:%M:%S" ) << " INFO  " << kAppName << ": plugin loaded build=" << __DATE__ << " "
+			 << __TIME__ << std::endl;
+}
+
 void write( const char* level, const std::string& message )
 {
 	std::lock_guard<std::mutex> lock( g_mutex );
-	if( !g_ready )
+	if( !g_wanted )
 		return;
+	if( !g_ready )
+		openLog();
 
 	// Opened and closed per line rather than held open. An effect logs a
 	// handful of lines per session, and a plugin holding a file handle open
@@ -112,22 +141,11 @@ void write( const char* level, const std::string& message )
 
 void init()
 {
-	{
-		std::lock_guard<std::mutex> lock( g_mutex );
-		if( g_ready )
-			return;
-
-		const std::string directory = logDirectory();
-		createDirectories( directory );
-#if defined( _WIN32 )
-		g_path = directory + "\\" + kAppName + "." + timestamp( "%Y-%m-%d" ) + ".log";
-#else
-		g_path = directory + "/" + kAppName + "." + timestamp( "%Y-%m-%d" ) + ".log";
-#endif
-		g_ready = true;
-	}
-
-	info( std::string( "plugin loaded build=" ) + __DATE__ + " " + __TIME__ );
+	// No disk, no clock, no environment: the constructor calls this. The
+	// folder, the file and the build line wait for the first line logged,
+	// which is InitGL's.
+	std::lock_guard<std::mutex> lock( g_mutex );
+	g_wanted = true;
 }
 
 void info( const std::string& message )

@@ -43,7 +43,8 @@
 namespace splitflap::diag
 {
 
-/// Open the log file and record the plugin build, once per process.
+/// Allow logging. Touches nothing: the constructor calls it, so the folder,
+/// the file and the build line are made on the first line logged.
 void init();
 
 void info( const std::string& message );

@@ -1,0 +1,222 @@
+{
+  "SW Splitflap": {
+    "uid": "SF01",
+    "kind": "effect",
+    "harvested_from": "Arena 7.29.0",
+    "params": [
+      {
+        "name": "Opacity",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0,
+        "drywet": true
+      },
+      {
+        "name": "Columns",
+        "type": "range",
+        "min": 4.0,
+        "max": 96.0,
+        "default": 32.0
+      },
+      {
+        "name": "Rows",
+        "type": "range",
+        "min": 2.0,
+        "max": 54.0,
+        "default": 18.0
+      },
+      {
+        "name": "Fit",
+        "type": "bool",
+        "default": true
+      },
+      {
+        "name": "Cell Aspect",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.25
+      },
+      {
+        "name": "Gap",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.23999999463558197
+      },
+      {
+        "name": "Split Line",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.25
+      },
+      {
+        "name": "Drum",
+        "type": "choice",
+        "options": [
+          "Tones",
+          "Colours",
+          "Text"
+        ],
+        "default": "Tones",
+        "values": [
+          0.0,
+          1.0,
+          2.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Flaps",
+        "type": "range",
+        "min": 2.0,
+        "max": 64.0,
+        "default": 12.0
+      },
+      {
+        "name": "Drum Order",
+        "type": "choice",
+        "options": [
+          "Dark to Light",
+          "Light to Dark",
+          "Shuffled"
+        ],
+        "default": "Dark to Light",
+        "values": [
+          0.0,
+          1.0,
+          2.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Palette",
+        "type": "choice",
+        "options": [
+          "Amber",
+          "Airport",
+          "Rainbow",
+          "Ocean",
+          "Ember",
+          "Candy"
+        ],
+        "default": "Amber",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          4.0,
+          5.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Flip Time",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.27971285581588745
+      },
+      {
+        "name": "Stagger",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.15000000596046448
+      },
+      {
+        "name": "Module Width",
+        "type": "range",
+        "min": 1.0,
+        "max": 16.0,
+        "default": 1.0
+      },
+      {
+        "name": "Update",
+        "type": "choice",
+        "options": [
+          "Continuous",
+          "Interval",
+          "Onset",
+          "Manual"
+        ],
+        "default": "Continuous",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Interval",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.6505150198936462
+      },
+      {
+        "name": "Audio",
+        "type": "choice",
+        "options": [
+          "Local",
+          "Composition",
+          "External"
+        ],
+        "default": "Composition",
+        "values": [
+          2.0,
+          0.0,
+          1.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Flap Colour",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "FlapColour_Green",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.9300000071525574
+      },
+      {
+        "name": "FlapColour_Blue",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.800000011920929
+      },
+      {
+        "name": "Light Angle",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.6000000238418579
+      },
+      {
+        "name": "Bounce",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.4000000059604645
+      },
+      {
+        "name": "Mix",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      }
+    ]
+  }
+}

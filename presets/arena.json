@@ -1,0 +1,132 @@
+{
+  "SW Splitflap": {
+    "kind": "effect",
+    "uid": "SF01",
+    "keep": [
+      "Fit",
+      "Cell Aspect",
+      "Update",
+      "Interval",
+      "Audio",
+      "Mix",
+      "Opacity"
+    ],
+    "presets": [
+      {
+        "name": "Departures Board",
+        "params": {
+          "Columns": 16,
+          "Rows": 9,
+          "Drum": "Text",
+          "Drum Order": "Dark to Light",
+          "Flip Time": 0.1977,
+          "Stagger": 0.3,
+          "Module Width": 4,
+          "Gap": 0.4,
+          "Split Line": 0.4167,
+          "Flap Colour": 1,
+          "FlapColour_Green": 0.75,
+          "FlapColour_Blue": 0.25,
+          "Light Angle": 0.6,
+          "Bounce": 0.4
+        },
+        "leave": [
+          "Palette",
+          "Flaps"
+        ]
+      },
+      {
+        "name": "Airport Colours",
+        "params": {
+          "Columns": 32,
+          "Rows": 18,
+          "Drum": "Colours",
+          "Palette": "Airport",
+          "Flaps": 12,
+          "Drum Order": "Dark to Light",
+          "Flip Time": 0.2797,
+          "Stagger": 0.15,
+          "Module Width": 1,
+          "Gap": 0.24,
+          "Split Line": 0.25,
+          "Light Angle": 0.6,
+          "Bounce": 0.4
+        },
+        "leave": [
+          "Flap Colour",
+          "FlapColour_Green",
+          "FlapColour_Blue"
+        ]
+      },
+      {
+        "name": "Slow Churn",
+        "params": {
+          "Columns": 48,
+          "Rows": 27,
+          "Drum": "Tones",
+          "Flaps": 24,
+          "Drum Order": "Shuffled",
+          "Flip Time": 0.6047,
+          "Stagger": 0.5,
+          "Module Width": 1,
+          "Gap": 0.24,
+          "Split Line": 0.25,
+          "Flap Colour": 1,
+          "FlapColour_Green": 0.93,
+          "FlapColour_Blue": 0.8,
+          "Light Angle": 0.75,
+          "Bounce": 0.75
+        },
+        "leave": [
+          "Palette"
+        ]
+      },
+      {
+        "name": "Fine Mosaic",
+        "params": {
+          "Columns": 96,
+          "Rows": 54,
+          "Drum": "Tones",
+          "Flaps": 8,
+          "Drum Order": "Dark to Light",
+          "Flip Time": 0.082,
+          "Stagger": 0.05,
+          "Module Width": 1,
+          "Gap": 0.08,
+          "Split Line": 0.0,
+          "Flap Colour": 1,
+          "FlapColour_Green": 1,
+          "FlapColour_Blue": 1,
+          "Light Angle": 0.5,
+          "Bounce": 0.0
+        },
+        "leave": [
+          "Palette"
+        ]
+      },
+      {
+        "name": "Night Board",
+        "params": {
+          "Columns": 32,
+          "Rows": 18,
+          "Drum": "Tones",
+          "Flaps": 16,
+          "Drum Order": "Light to Dark",
+          "Flip Time": 0.3953,
+          "Stagger": 0.4,
+          "Module Width": 8,
+          "Gap": 0.24,
+          "Split Line": 0.25,
+          "Flap Colour": 0.55,
+          "FlapColour_Green": 0.85,
+          "FlapColour_Blue": 1.0,
+          "Light Angle": 0.3333,
+          "Bounce": 1.0
+        },
+        "leave": [
+          "Palette"
+        ]
+      }
+    ]
+  }
+}

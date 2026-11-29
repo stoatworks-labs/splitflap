@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<Preset name="Fine Mosaic" uniqueId="SF01" className="SW Splitflap">
+  <versionInfo name="Resolume Arena" majorVersion="7" minorVersion="29" microVersion="0" revision="33052"/>
+  <RenderPass name="SW Splitflap" type="DryWetEffect" uniqueTypeId="SF01" uniqueId="4896675414786" baseType="DryWetEffect">
+    <Params name="Params">
+    </Params>
+    <RenderPass name="SW Splitflap" type="FFGLEffect" uniqueTypeId="SF01" uniqueId="7500937193963" baseType="Effect" dwType="Effect">
+      <Params name="Params">
+        <ParamRange name="Columns" T="DOUBLE" default="32" value="96">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Rows" T="DOUBLE" default="18" value="54">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Gap" T="DOUBLE" default="0.23999999463558197" value="0.08">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Split Line" T="DOUBLE" default="0.25" value="0">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamChoice name="Drum" T="FLOAT" default="0" value="0" storeChoices="0"/>
+        <ParamRange name="Flaps" T="DOUBLE" default="12" value="8">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamChoice name="Drum Order" T="FLOAT" default="0" value="0" storeChoices="0"/>
+        <ParamRange name="Flip Time" T="DOUBLE" default="0.27971285581588745" value="0.082">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Stagger" T="DOUBLE" default="0.15000000596046448" value="0.05">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Module Width" T="DOUBLE" default="1" value="1">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Flap Colour" T="DOUBLE" default="1" value="1">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="FlapColour_Green" T="DOUBLE" default="0.9300000071525574" value="1">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="FlapColour_Blue" T="DOUBLE" default="0.800000011920929" value="1">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Light Angle" T="DOUBLE" default="0.6000000238418579" value="0.5">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Bounce" T="DOUBLE" default="0.4000000059604645" value="0">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+      </Params>
+      <FFGLPlugin name="FFGLPlugin" uniqueId="SF01"/>
+    </RenderPass>
+  </RenderPass>
+</Preset>

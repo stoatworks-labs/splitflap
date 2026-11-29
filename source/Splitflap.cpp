@@ -1,7 +1,10 @@
 #include "Splitflap.h"
 
+#include "ArenaPresets.h"
+
 #include "Diag.h"
 #include "Font.h"
+#include "GLState.h"
 #include "Shaders.h"
 
 //FFGLSDK.h includes every other scoped binding and omits this one (SDK
@@ -11,6 +14,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <optional>
 
 using namespace ffglex;
 
@@ -42,6 +46,18 @@ std::string glStringOrUnknown( GLenum name )
 int intParam( float value, int lo, int hi )
 {
 	return std::min( std::max( static_cast< int >( std::lround( value ) ), lo ), hi );
+}
+} // namespace
+
+namespace
+{
+// The preset installer logs once, from the first constructor in Resolume, which
+// can come before InitGL has opened the log: open it here (idempotent, and
+// mkdir(2) rather than a shell) rather than lose the line.
+void presetLog( const std::string& message )
+{
+	splitflap::diag::init();
+	splitflap::diag::info( message );
 }
 } // namespace
 
@@ -155,14 +171,19 @@ SplitflapPlugin::SplitflapPlugin()
 
 	FFGLLog::LogToHost( "Created Splitflap effect" );
 	diag::init();
+
+	// Resolume's own preset menu: write the bundled presets into its preset
+	// folder before Arena reads it. Once per process; nothing outside Resolume.
+	stoatworks::arena_presets::installBundled( &presetLog );
 }
 
 //---------------------------------------------------------------------------
 void SplitflapPlugin::SetDebugForTest( const Debug& debug )
 {
-	mDebug          = debug;
-	mOnset.debug.noPrime = debug.noPrime;
-	mCurveDirty     = true;
+	mDebug                 = debug;
+	mOnset.debug.noPrime   = debug.noPrime;
+	mClock.debugStepAcross = debug.stepAcross;
+	mCurveDirty            = true;
 }
 
 //---------------------------------------------------------------------------
@@ -254,6 +275,12 @@ bool SplitflapPlugin::uploadMessage()
 //---------------------------------------------------------------------------
 FFResult SplitflapPlugin::InitGL( const FFGLViewportStruct* vp )
 {
+	//The uploads and the quad reset what they touch to 0 and set the unpack
+	//alignment to 1; the host gets its own state back.
+	std::optional< HostGLState > hostState;
+	if( !mDebug.noStateGuard )
+		hostState.emplace();
+
 	diag::info( std::string( "GL vendor=" ) + glStringOrUnknown( GL_VENDOR )
 	            + " renderer=" + glStringOrUnknown( GL_RENDERER )
 	            + " version=" + glStringOrUnknown( GL_VERSION ) );
@@ -299,8 +326,10 @@ FFResult SplitflapPlugin::InitGL( const FFGLViewportStruct* vp )
 	mFirstFrame   = true;
 	mLastSeconds  = -1.0;
 	mOnset.Reset();
-	mNextTick       = -1.0;
-	mLastUpdateMode = -1;
+	mNextTick         = -1.0;
+	mLastUpdateMode   = -1;
+	mAdvancedHostTime = -1.0;
+	mRepeatRun        = 0;
 
 	diag::info( "initialised, " + std::to_string( drum::AlphabetSize() ) + " characters on the text drum, fall time "
 	            + std::to_string( mCurve.dimensionlessFallTime() ) + " in the ODE's units" );
@@ -363,27 +392,55 @@ FFResult SplitflapPlugin::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 	const int pictureWidth  = static_cast< int >( picture.Width );
 	const int pictureHeight = static_cast< int >( picture.Height );
 
+	//Everything of the host's that the passes change, put back on every way
+	//out; blending, depth, culling and scissor off while we draw.
+	std::optional< HostGLState > hostState;
+	if( !mDebug.noStateGuard )
+		hostState.emplace();
+
 	//The host's viewport, read before anything of ours changes it.
 	//ScopedFBOBinding restores the framebuffer binding and only that.
 	GLint hostViewport[ 4 ] = { 0, 0, 0, 0 };
 	glGetIntegerv( GL_VIEWPORT, hostViewport );
 
 	//---------------------------------------------------------------------
+	// A repeat draw of the same instant (Splitflap.h, kRepeatSeconds) draws
+	// the board as it stands and steps nothing. In host units until the
+	// unit is decided: a repeat restates the time exactly, and a real frame
+	// moves it by far more than kRepeatSeconds in either unit.
+	//---------------------------------------------------------------------
+	bool repeat = false;
+	if( !mDebug.noRepeatGuard && !mFirstFrame && mHostTimeSeen && mAdvancedHostTime >= 0.0 )
+	{
+		const double unit  = mClock.Scale() != 0.0 ? mClock.Scale() : 1.0;
+		const double moved = ( mHostTime - mAdvancedHostTime ) * unit;
+		repeat             = moved >= 0.0 && moved < kRepeatSeconds && ++mRepeatRun <= kMaxRepeats;
+	}
+	if( !repeat )
+	{
+		mRepeatRun        = 0;
+		mAdvancedHostTime = mHostTimeSeen ? mHostTime : -1.0;
+	}
+
+	//---------------------------------------------------------------------
 	// Time, in seconds whatever the host sends. The frame delta is what the
 	// motor advances by; the shader never sees an absolute time, so
 	// Resolume's ~499 million ms clock never reaches a float.
 	//---------------------------------------------------------------------
-	mClock.Tick( mHostTime, mHostTimeSeen );
-	const double now = mClock.Seconds();
-	double dt        = 0.0;
-	if( mLastSeconds >= 0.0 )
-		dt = std::min( std::max( now - mLastSeconds, 0.0 ), kMaxFrameDelta );
-	mLastSeconds = now;
-
-	//---------------------------------------------------------------------
-	// Audio, and whether the board refreshes its targets this frame.
-	//---------------------------------------------------------------------
+	double dt = 0.0;
+	if( repeat )
+		mFireThisFrame = false;
+	else
 	{
+		mClock.Tick( mHostTime, mHostTimeSeen );
+		const double now = mClock.Seconds();
+		if( mLastSeconds >= 0.0 )
+			dt = std::min( std::max( now - mLastSeconds, 0.0 ), kMaxFrameDelta );
+		mLastSeconds = now;
+
+		//-----------------------------------------------------------------
+		// Audio, and whether the board refreshes its targets this frame.
+		//-----------------------------------------------------------------
 		float bins[ kAudioBins ] = {};
 		bool any                 = false;
 		if( const ParamInfo* info = FindParamInfo( PT_AUDIO ) )
@@ -401,8 +458,8 @@ FFResult SplitflapPlugin::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 			diag::info( "audio reached the plugin" );
 		}
 		mOnsetFired = mOnset.Frame( now, bins, kAudioBins );
+		decideUpdate( now );
 	}
-	decideUpdate( now );
 
 	//---------------------------------------------------------------------
 	// Geometry: where the board sits in the picture.
@@ -454,9 +511,19 @@ FFResult SplitflapPlugin::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 	//was; only the buffer about to be written is sized to this frame's grid.
 	//The motor pass maps one onto the other, so a Columns drag keeps the
 	//picture and a picture resize never touches it at all.
-	const int current = mStateCurrent;
-	const int target  = 1 - mStateCurrent;
-	if( !mState[ target ].Ensure( columns, rows, GL_RGBA32F, PassBuffer::Sampling::Nearest ) )
+	const int current      = mStateCurrent;
+	const int target       = 1 - mStateCurrent;
+	const bool gridChanged = !mState[ current ].IsValid() || static_cast< int >( mState[ current ].GetWidth() ) != columns
+	                         || static_cast< int >( mState[ current ].GetHeight() ) != rows;
+
+	//A repeat redraws the board from the state it has. It copies the clip
+	//only if the picture changed size (the copy was just reallocated), and
+	//runs the motor only to regrid, with no time and no fire, so the board
+	//it draws has the grid it is drawn with.
+	const bool runCopy  = !repeat || pictureResized;
+	const bool runMotor = !repeat || gridChanged;
+
+	if( runMotor && !mState[ target ].Ensure( columns, rows, GL_RGBA32F, PassBuffer::Sampling::Nearest ) )
 	{
 		diag::error( "could not allocate the state buffer" );
 		return FF_FAIL;
@@ -471,6 +538,7 @@ FFResult SplitflapPlugin::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 	//---------------------------------------------------------------------
 	// 1. The clip, into a texture of ours, with a mip chain.
 	//---------------------------------------------------------------------
+	if( runCopy )
 	{
 		ScopedFBOBinding fbo( mCopy.GetGLID(), ScopedFBOBinding::RB_REVERT );
 		mCopy.ResizeViewPort();
@@ -483,11 +551,13 @@ FFResult SplitflapPlugin::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 		mCopyShader.Set( "MaxUV", maxCoords.s, maxCoords.t );
 		mQuad.Draw();
 	}
-	mCopy.GenerateMipmaps();
+	if( runCopy )
+		mCopy.GenerateMipmaps();
 
 	//---------------------------------------------------------------------
 	// 2. The motor: one fragment per cell.
 	//---------------------------------------------------------------------
+	if( runMotor )
 	{
 		ScopedFBOBinding fbo( mState[ target ].GetGLID(), ScopedFBOBinding::RB_REVERT );
 		mState[ target ].ResizeViewPort();
@@ -521,9 +591,9 @@ FFResult SplitflapPlugin::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 		mMotorShader.Set( "PictureLod", pictureLod );
 		mMotorShader.Set( "AllowBackward", mDebug.allowBackward ? 1 : 0 );
 		mQuad.Draw();
+		mStateCurrent = target;
 	}
-	mStateCurrent = target;
-	mFirstFrame   = false;
+	mFirstFrame = false;
 
 	//---------------------------------------------------------------------
 	// 3. The board, straight to the host's framebuffer.
@@ -533,7 +603,7 @@ FFResult SplitflapPlugin::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 
 		ScopedShaderBinding shader( mBoardShader.GetGLID() );
 		ScopedSamplerActivation sampler0( 0 );
-		Scoped2DTextureBinding stateBinding( mState[ target ].TextureID() );
+		Scoped2DTextureBinding stateBinding( mState[ mStateCurrent ].TextureID() );
 		ScopedSamplerActivation sampler1( 1 );
 		Scoped2DTextureBinding drumBinding( mDrumTexture );
 		ScopedSamplerActivation sampler2( 2 );
@@ -590,10 +660,12 @@ FFResult SplitflapPlugin::DeInitGL()
 			*texture = 0;
 		}
 	}
-	mDrumDirty    = true;
-	mMessageDirty = true;
-	mCurveDirty   = true;
-	mFirstFrame   = true;
+	mDrumDirty        = true;
+	mMessageDirty     = true;
+	mCurveDirty       = true;
+	mFirstFrame       = true;
+	mAdvancedHostTime = -1.0;
+	mRepeatRun        = 0;
 	return FF_SUCCESS;
 }
 

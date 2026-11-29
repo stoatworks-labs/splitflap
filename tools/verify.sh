@@ -18,7 +18,16 @@
 #                 bit-identical; the flap in the air follows the rigid-body
 #                 fall to within a pixel and lands on the stated frame; a
 #                 resize and a regrid mid-flip keep every flap; loud audio on
-#                 frame one fires nothing
+#                 frame one fires nothing; three draws an instant draw what
+#                 one does; Resolume's clock (milliseconds, measured, not
+#                 forced) switches over without a jump; the host's GL state
+#                 comes back as it was
+#   construct     the first constructor takes microseconds and touches no
+#                 disk; the log folder is made on the first line, through a
+#                 path with quotes in it
+#   repeat draws  a 6 s film through every Update mode, the Onset part on a
+#                 scripted swell, drawn once a frame and three times a frame,
+#                 must be the same bytes
 #   negative      every one of those against a model with one thing broken,
 #                 and each has to fail
 #   names         no parameter name over FFGL's 16 characters, none duplicated
@@ -173,7 +182,7 @@ SFTEST="$BUILD/sftest"
 # The checks, each at 640x360 and 320x180.
 #---------------------------------------------------------------------------
 step "checks (the rendered picture, two rasters)"
-for t in flips asymmetry settle fall resize prime; do
+for t in flips asymmetry settle fall resize prime repeats hostclock glstate; do
 	log="/tmp/splitflap-$t.log"
 	if "$SFTEST" "--$t" >"$log" 2>&1; then
 		pass "sftest --$t"
@@ -189,6 +198,43 @@ if "$SFTEST" --negative >/tmp/splitflap-negative.log 2>&1; then
 else
 	fail "a broken model passed its check -- see /tmp/splitflap-negative.log"
 	grep -E "MISS" /tmp/splitflap-negative.log | head -6
+fi
+
+step "construct"
+if "$SFTEST" --construct >/tmp/splitflap-construct.log 2>&1; then
+	pass "the constructor is quick and diskless; the first log line makes the folder"
+else
+	fail "sftest --construct -- see /tmp/splitflap-construct.log"
+	grep -E "FAIL" /tmp/splitflap-construct.log | head -4
+fi
+
+#---------------------------------------------------------------------------
+# Repeat draws. Resolume draws each instant two or more times (preview,
+# output, thumbnails) at the same host time; the board must step once an
+# instant. The cue sheet walks every Update mode on the drifting test card:
+# Onset on a swell every 40 frames (its flux falls after each rise and stays
+# over the floor past the refractory: the frames a repeat used to re-fire
+# on), then Interval, a Drum change, Manual with two presses.
+#---------------------------------------------------------------------------
+step "repeat draws"
+cues=$(mktemp)
+python3 - "$cues" <<'CUES_PY'
+import sys
+with open( sys.argv[ 1 ], "w" ) as out:
+	out.write( "0 Update 2\n" )
+	for f in range( 200 ):
+		k = f % 40
+		root = 0.01 if k >= 25 else 0.1 + 0.05 * k - 0.0006 * k * k
+		out.write( "%d Audio %.6f\n" % ( f, root * root ) )
+	out.write( "200 Update 1\n200 Interval 0.2\n250 Drum 1\n280 Update 3\n300 Update Now 1\n330 Update Now 1\n" )
+CUES_PY
+once=$("$SFTEST" --pipe --size 320x180 --frames 360 --drift 2 --script "$cues" </dev/null 2>/dev/null | shasum -a 256)
+thrice=$("$SFTEST" --pipe --size 320x180 --frames 360 --drift 2 --script "$cues" --repeat 3 </dev/null 2>/dev/null | shasum -a 256)
+rm -f "$cues"
+if [ -n "$once" ] && [ "$once" = "$thrice" ]; then
+	pass "360 frames drawn once and drawn three times an instant are the same bytes"
+else
+	fail "three draws an instant differ from one (${once%% *} against ${thrice%% *})"
 fi
 
 step "names"
@@ -307,6 +353,22 @@ fi
 
 step "bench"
 "$SFTEST" --bench 2>/dev/null | sed 's/^/   /'
+
+# ---------------------------------------------------------------------------
+# Arena presets: the XML compiled into the plugin (presets/arena/**.xml) must be
+# what presets/arena.json says, built by the fleet kit in
+# stoatworks-backend/resolume-presets. The kit lives outside this repo, so a
+# machine without the backend checkout skips the check.
+# ---------------------------------------------------------------------------
+step "Arena presets"
+KIT="${ARENA_PRESETS_KIT:-$HOME/Projects/infrastructure/stoatworks-backend/resolume-presets/arena_presets.py}"
+if [[ ! -f "$KIT" ]]; then
+	printf '   skipped: no kit at %s -- presets/arena/**.xml is UNCHECKED\n' "$KIT"
+elif python3 "$KIT" build . --check >/dev/null 2>&1; then
+	pass "presets/arena/**.xml agrees with presets/arena.json"
+else
+	fail "presets/arena/**.xml is stale: run $KIT build ."
+fi
 
 printf '\n'
 if [ "$failures" -eq 0 ]; then

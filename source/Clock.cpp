@@ -46,7 +46,13 @@ void Clock::Tick( double hostTime, bool hostTimeSeen )
 				++mMillisVotes;
 
 			if( mSecondsVotes >= kVotesNeeded || mMillisVotes >= kVotesNeeded )
+			{
 				mScale = mMillisVotes > mSecondsVotes ? 0.001 : 1.0;
+				// The switch from the real clock to the host's is not a seek
+				// (Clock.h): carry on from the last reading by this frame's
+				// own host step, and keep that offset from now on.
+				mOffset = debugStepAcross ? 0.0 : mSeconds + hostDelta * mScale - raw * mScale;
+			}
 		}
 	}
 
@@ -54,7 +60,7 @@ void Clock::Tick( double hostTime, bool hostTimeSeen )
 		mLastRaw = raw;
 	mLastWall = wallNow;
 
-	mSeconds = ( raw >= 0.0 && mScale != 0.0 ) ? raw * mScale : ( wallNow - mWallStart );
+	mSeconds = ( raw >= 0.0 && mScale != 0.0 ) ? raw * mScale + mOffset : ( wallNow - mWallStart );
 }
 
 } // namespace splitflap

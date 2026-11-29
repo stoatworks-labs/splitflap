@@ -60,6 +60,9 @@ public:
 		bool noPrime         = false;///< the onset detector unprimed on frame one
 		bool constantAccel   = false;///< theta'' = constant instead of sin theta
 		double gravityScale  = 1.0;  ///< g detuned without the flip time following
+		bool noRepeatGuard   = false;///< every draw advances, as up to v0.1.0: a repeat draw steps the detector again
+		bool stepAcross      = false;///< the clock steps across from the real clock to the host's (Clock.h)
+		bool noStateGuard    = false;///< no HostGLState: the host's GL state is left as the passes leave it
 	};
 	void SetDebugForTest( const Debug& debug );
 
@@ -68,6 +71,12 @@ public:
 	void ForceSecondsClock()
 	{
 		mClock.ForceSeconds();
+	}
+
+	/// The plugin's clock, for `--hostclock` (its unit and reading).
+	const Clock& ClockForTest() const
+	{
+		return mClock;
 	}
 
 	/// The flap curve the board is drawing from, for `--fall`.
@@ -123,6 +132,19 @@ private:
 	bool mHostTimeSeen  = false;
 	double mLastSeconds = -1.0;
 	bool mFirstFrame    = true;
+
+	/// The repeat guard. Resolume draws each instant two or more times
+	/// (preview, output, thumbnails) with SetTime repeating the same time; a
+	/// draw whose host time moved by less than kRepeatSeconds (and not
+	/// backwards) is a repeat while there have been no more than kMaxRepeats
+	/// in a row. A repeat draws the board from the state it has and steps
+	/// nothing: not the clock, the onset detector, the update decision or the
+	/// motor. More than kMaxRepeats in a row is a stopped clock, and every
+	/// call counts again.
+	static constexpr double kRepeatSeconds = 0.0005;
+	static constexpr int kMaxRepeats       = 8;
+	double mAdvancedHostTime               = -1.0;///< the host time of the last draw that advanced, raw
+	int mRepeatRun                         = 0;
 
 	Onset mOnset;
 	bool mOnsetFired = false;
