@@ -5,9 +5,13 @@ the clip on a split-flap departures board: every cell a drum of flaps that can
 only turn forward, one flap at a time, at the motor's rate, and every flap in
 the air a hinged plate falling under gravity. C++17 + GLSL 4.10, CMake,
 universal macOS `.bundle` and a Windows `.dll`. MIT. Home
-`github.com/stoatworks-labs/splitflap`; built and released 2026-09-24 as v0.1.0,
-**never loaded into Resolume on macOS** (the Windows build has been, on the
-fleet's Arena gate; see the release section at the end).
+`github.com/stoatworks-labs/splitflap`; built and released 2026-09-24 as v0.1.0.
+**v0.1.1** adds five Arena-native presets (*Arena-native presets*, near the end)
+and the fixes under *Resolume's habits, found for v0.1.1* in the traps. On macOS
+Resolume has only driven it through its REST API: v0.1.1 in Arena 7.29, the
+presets listed, recalled exactly and drawn as stills. v0.1.0's Windows build met
+the fleet's Arena gate (see *What is genuinely verified*); v0.1.1 on Windows:
+WINDOWS_PENDING.
 
 `CLAUDE.md` is the command reference. This file is the *why*: the idea, every
 number in the harness and where its tolerance comes from, whether each would
@@ -48,17 +52,34 @@ the board is drawn from that state and a table of the fall.
     source/Flap.*          the rigid plate solved in double: RK4, impacts
                            interpolated inside the step, sampled to a table in
                            flip units. angleAt() is the shader's arithmetic.
+                           From v0.1.1 the fall to the first impact (which
+                           Bounce does not touch) is solved once and cached,
+                           process-wide, under a mutex.
     source/Drum.*          what the flaps are printed with: tones, palettes, the
                            Text alphabet, the three orders, the message layout.
     source/Onset.*         spectral flux over the 64 bins, primed on frame one.
     source/Shaders.cpp     copy (mip chain); motor (one fragment per cell, the
                            state machine); board (halves, flaps, flutter, shade).
     source/Splitflap.*     the plugin: parameters, the clock, the update
-                           decision, the three passes, the tables, test hooks.
+                           decision, the three passes, the tables, test hooks;
+                           from v0.1.1 the repeat guard (kRepeatSeconds,
+                           kMaxRepeats) at the top of ProcessOpenGL.
+    source/GLState.h       HostGLState (v0.1.1): the host's GL state saved in
+                           InitGL and ProcessOpenGL and put back on every
+                           return; blend, depth, cull and scissor off meanwhile.
+    source/ArenaPresets.*  the fleet kit's preset installer, vendored.
+    presets/arena.json     the five Arena presets, by hand (no Preset control).
+    presets/arena/         their XML, built by the kit, committed, compiled in
+                           by cmake/ArenaPresets.cmake.
+    presets/arena-schema.json  Arena's own control list, from `harvest`.
     source/PassBuffer.*    tinsel's FFGLFBO with the leak fixed.
-    source/{Clock,Diag,Font}  carried from graticule via pattern.
-    tools/sftest/main.cpp  the harness: the six checks, negatives, --out,
-                           --pipe, --bench, --list, --names, --font.
+    source/{Clock,Diag,Font}  carried from graticule via pattern. From v0.1.1
+                           Clock carries on by the frame's own host step at the
+                           unit switch (pattern's fix), and Diag makes its
+                           folder with mkdir(2) on the first line logged.
+    tools/sftest/main.cpp  the harness: the nine checks, --construct,
+                           negatives, --out, --pipe (both with --repeat N),
+                           --bench, --list, --names, --font.
     tools/sweep.py         no control is silently dead, at two rasters.
     tools/verify.sh        all of it. Bash: the pipe step reads PIPESTATUS.
     tools/mutate.sh        one character of the shipped GLSL, per check.
@@ -86,9 +107,12 @@ No loop, no sampled comparator.
 
 ## Every number in the harness
 
-All six checks read the rendered picture — never the state texture — through
+All nine checks read the rendered picture — never the state texture — through
 the real plugin class, at 640×360 and 320×180, with a synthetic 60 fps clock
-and the plugin's clock forced to seconds. The measurement board: full frame,
+and, in all but `--hostclock`, the plugin's clock forced to seconds
+(`--hostclock` also reads the clock, `--glstate` the GL state). The six
+v0.1.0 checks and `--hostclock` use one measurement board; `--repeats` and
+`--glstate` run the defaults on the drifting test card. The measurement board: full frame,
 no gap, no split line, white flaps lit straight on (so a tone k of N draws as
 0.06 + 0.94 k/(N−1), at least 34 levels apart for N ≤ 8), Tones dark to light,
 no stagger, no bounce, updating continuously, 0.2 s a flap (12 frames).
@@ -101,6 +125,11 @@ no stagger, no bounce, updating continuously, 0.2 s a flap (12 frames).
 | `--fall` | worst **0.49 px** over 59 frames; lands on frame **59**; flutter worst **0.48 px** over 40 frames | The smallest board (4×2), three flaps (0.06, 0.53, 1.0), a one-second flip from the middle one to the white one, light 60° from above, top-left cell. Height in the top half: rows from the hinge up that are not the white next symbol (≤ 127); in the bottom half: rows from the hinge down that are white (> 127) — at that light the white back is lit ≥ 0.65 to the stop, the plate at rest 0.65, the mid-grey front ≤ 0.34. A row's centre is covered when r + 0.5 < L|cos θ|, so the count is floor( L|cos θ| + 0.5 ): half a pixel from the centre rule, and the tolerance is **1 px** with the rest for the rasteriser. θ(t) is the **harness's own** velocity-Verlet solution (step 2e-5, a fifth of Flap.cpp's RK4 step), not the plugin's table. Landing on frame 59 is the (j+1)/60 phase convention reaching 1; ±1 frame for float accumulation. The flutter is measured from the landing frame the check itself observed. |
 | `--resize` | **0 of 32** wrong (picture resize), **0 of 64** wrong (regrid) | As `--flips`, with the count carried across a 640×360 ↔ 320×180 resize on frame 30 of a 7-flip run, and across 8 → 16 columns on frame 30 where every child cell's count is its parent's (t − c) mod N. |
 | `--prime` | fired **0**, moved on **0** of 60 frames; the real onset fires on frame **0** of its step | Onset mode, all 64 bins at 0.5 from frame 0, picture A latched on frame 0 and B from frame 1. A fire on frame 0 counts. Then bins to 1.0: flux 64(1 − √0.5) = 18.7 against a floor of ⅛ × 64 × 0.707 = 5.7 × 2.5. |
+| `--repeats` (v0.1.1) | **0** frames differ, four films, both rasters | Continuous on the drifting card (90 frames), Interval 0.25 s (90), Manual with Update Now on frames 20 and 50 (90), Onset on a swell every 40 frames (160): each filmed drawing every frame once and three times at one SetTime, compared byte for byte. The swell's root magnitude rises fast then ever more slowly for 25 frames, so its flux falls but stays over 2.5 × the floor past the 100 ms refractory: the frames a repeat re-fired on. v0.1.0's code: Onset **153 of 160** differ (152 at 320×180), the other three 0. |
+| `--hostclock` (v0.1.1) | worst step **2.2 ms** off one frame (bound 5 ms); three flips land on frame **36** (forced clock 35, ±2); Interval 2 s holds its first latch on **70 of 70** frames; a small rise fires **0** | SetTime in milliseconds from 499,000,000, the unit NOT forced, the first 12 frames paced in real time with `sleep_until` so the vote measures the unit; a 4×3 board of 8 flaps. The 5 ms bound is the pacing's jitter (the reading follows the wall clock until the vote settles) with room; the switch's old error was the whole host time. Interval: flap 2 latched on frame 0, flap 6 from frame 1, watched on frames 30–99 (all inside 2 s). Onset: all bins 0.5 from frame 0, 0.53 from frame 40, far under 2.5 × the primed floor. v0.1.0's code: **499,000 s**, frame **22**, off the latch on **70 of 70**, fired **1** and moved the board on **57** frames (56 at 320×180). |
+| `--glstate` (v0.1.1) | **0** states changed over **31** calls; **0** bytes differ | Before InitGL and every ProcessOpenGL: a texture on each of units 0–7, unit 5 active, a program, VAO and array buffer bound, pack and unpack alignment 8 and 2, a clear and a blend colour, additive blending with its own equations, depth test, culling and a full-frame scissor on; after, each must read back the same. 30 frames that set Text (frame 10), the Text drum (12) and 24 columns (20), so the message upload and a regrid's allocation run inside ProcessOpenGL; the picture against the same run under default state. v0.1.0's code: **269** changed (vertex array, array buffer, unpack alignment, clear colour, program, active texture, units 0–5), and under culling **every byte** off (21 % with only blending on). |
+| `--construct` (v0.1.1) | **0.015 ms** (bound 1 ms); no log folder; the first line makes one through a quoted path | Its own process, so the constructor timed is the process's first; `SPLITFLAP_LOG_DIR` names a plain folder for the constructor (which must not be made) and then one whose path holds an apostrophe and double quotes for InitGL's first line (which must be, with the build line in it). A shell's fork and exec is milliseconds; the parameter table is microseconds. v0.1.0's code: **5.5 ms**, the folder made, the quoted folder never. Not in `--all`. |
+| repeat film (verify.sh, v0.1.1) | **identical** hashes | 360 frames at 320×180 through `--pipe` with `--drift 2` and a cue sheet: Onset on the swell for 200 frames (an `Audio` track), Interval 0.2 s, Drum to Colours at 250, Manual at 280 with presses at 300 and 330; once against `--repeat 3`, SHA-256 of the whole stream. v0.1.0's code: **192 of 360** frames differ. |
 | sweep | **23 of 23** change the picture at both rasters | Two renders per control, low and high of its real range, against a context per control (`tools/sweep.py`). |
 | pipe | **27,648** bytes for three 64×36 frames; exit **1** on hang-up | 64 × 36 × 4 × 3. `head -c 1` closes the pipe under a 4.6 MB write. |
 
@@ -125,6 +154,14 @@ no stagger, no bounce, updating continuously, 0.2 s a flap (12 frames).
 - **Nothing relies on exact cancellation.** The settled plate is bit-identical
   because the curve's table is pinned to exactly π past the last bounce and
   the idle timer is clamped, not because two floats cancel.
+- **`--repeats` and the repeat film** compare a run with itself drawn three
+  times, so they hold on any rasteriser that is deterministic run to run; the
+  guard is on host time, not pixels.
+- **`--hostclock`** reads whole tones on flat cells, like `--flips`; its one
+  timing bound (5 ms) is the machine's sleep jitter, not the GPU's. A loaded
+  machine that oversleeps the paced frames by more would fail it.
+- **`--glstate`** compares GL state through the API (raster-free) and the
+  picture against the same run in a clean context, on the same driver.
 - **The cell mean** is sixteen taps at a whole mip level; a driver's mip
   generation (box) and bilinear weights (8-bit on some GPUs) can move a cell's
   mean by a level or two on a real picture. The checks feed flat cells, where
@@ -133,7 +170,7 @@ no stagger, no bounce, updating continuously, 0.2 s a flap (12 frames).
 ## Negative controls
 
 Shipped in `sftest --negative`, each through a `SplitflapPlugin::Debug` flag
-the harness sets on the real plugin; **6 of 6 caught**:
+the harness sets on the real plugin; **9 of 9 caught** (6 of 6 in v0.1.0):
 
 | Broken model | Check | What failed |
 | --- | --- | --- |
@@ -143,6 +180,9 @@ the harness sets on the real plugin; **6 of 6 caught**:
 | detector unprimed | `--prime` | a fire on frame 0, then deaf to the real onset (the snapped floor) |
 | θ″ = constant | `--fall` | 6 of 6: lands on frame 29, shape off by up to 60 px |
 | gravity 15 % high, flip time not following | `--fall` | 6 of 6: lands on frame 55 |
+| every draw advances, as up to v0.1.0 (v0.1.1, `noRepeatGuard`) | `--repeats` | the Onset film, 153 of 160 frames (152 at 320×180); Continuous, Interval and Manual still pass |
+| the clock steps across at the unit switch, as up to v0.1.0 (v0.1.1, `stepAcross` → `Clock::debugStepAcross`) | `--hostclock` | 8 of 10 (the unit is still measured right): a 499,000 s step, three flips on frame 22, Interval off its latch on 70 of 70, a small rise fired once and moved the board on 57 frames (56 at 320×180) |
+| no `HostGLState` (v0.1.1, `noStateGuard`) | `--glstate` | 4 of 4: 269 states changed over 31 calls, every byte of the picture off |
 
 The prime negative was **missed** the first time: an unprimed detector fires on
 frame 0, and frame 0 is where the board latches anyway, so nothing visible
@@ -236,8 +276,74 @@ Inherited from the fleet and honoured without incident: the OBJECT library;
 STANDARD defaults (the counts are `FF_TYPE_INTEGER`); an option's range
 reading back 0..1; `StoatworksAboutParams.h` after the SDK; the viewport
 captured before the passes; every `Ensure()` before anything binds a texture;
-integer hashing; the reserved GLSL words; the synthetic clock; the shader
-never seeing an absolute time.
+integer hashing; the reserved GLSL words; the synthetic clock (and from
+v0.1.1, `--hostclock` for the one check that must not force the unit); the
+shader never seeing an absolute time.
+
+### Resolume's habits, found for v0.1.1
+
+Each was a real defect, and each has a check that fails on v0.1.0's code.
+
+**The motor does nothing at a zero frame delta, so repeat draws look harmless
+in any Continuous, Interval or Manual check.** Resolume draws each instant two
+or more times at one SetTime (preview, output, thumbnails). The motor at
+dt = 0 is the identity, so those three films drawn three times matched on the
+old code. The onset detector was not: a repeat compared the spectrum with
+itself, a flux of 0, and that 0 became the next real frame's "last flux", so
+every frame counted as rising and a swell's falling tail, still over the floor,
+fired again after the 100 ms refractory. **Only Onset with a falling-flux tail
+catches it**, which is why `--repeats` and verify.sh's film carry a swell. The
+fix is the fleet's guard at the top of ProcessOpenGL: a draw whose host time
+moved by under `kRepeatSeconds` (0.0005 s; in raw host units until the unit is
+decided, since a repeat restates the time exactly) is a repeat for up to
+`kMaxRepeats` (8) in a row, and it draws the board from the state it has and
+steps nothing: not the clock, the detector, the update decision or the motor.
+More than 8 in a row is a stopped clock, and every call counts again.
+
+**The unit switch was a step across two clocks.** Every check before v0.1.1
+forced the unit, so none met the vote. Under Resolume the clock runs on the
+wall clock (a fraction of a second) until four frames agree, then read raw it
+jumped to Resolume's ~499,000 s: the 0.25 s delta clamp moved every cell a
+quarter of a second of flips at once, Interval took it as its tick, and the
+onset floor, which follows the flux by the frame's delta, snapped to that one
+frame's flux so a quiet rise fired. **On the switch frame `Clock` now carries on
+from its last reading by that frame's own host step, and keeps that offset**
+(pattern's fix). `--hostclock` paces its first 12 frames in real time, or the
+vote never sees a wall clock that agrees with the host's.
+
+**The screen quad is culled under GL_BACK culling.** A host that left
+`GL_CULL_FACE` on got no board at all: every byte off in `--glstate`. Blending
+left on blended the clip into the copy and the state into itself (21 % of
+bytes). `HostGLState` turns blend, depth test, culling and scissor off for the
+passes and puts the host's settings back.
+
+**Five interleaved scoped bindings leave units 1 to 3 bound.** Each
+`ScopedSamplerActivation` sets unit 0 on exit, so interleaved with
+`Scoped2DTextureBinding` pairs the unwind goes wrong past two units: the motor
+pass left units 1 and 2 on the copy and the drum, the board pass units 1 to 3
+on the drum, the curve and the font. The uploads also left
+`GL_UNPACK_ALIGNMENT` at 1, a buffer allocation left PassBuffer's clear colour
+set, and program, VAO, array buffer and active unit went to 0. `HostGLState`
+(`GLState.h`, eight units) saves all of it in InitGL and ProcessOpenGL and puts
+it back on every return; `--glstate` dirties all of it first.
+
+**The constructor ran a shell.** `diag::init` ran `mkdir -p '<folder>'` through
+`std::system`: 5.5 ms, which a host times (Arena 7.29 deletes the SDK's
+prototype mid-instantiateGL behind a slow constructor), and a quote in the path
+ended the shell's quoting, so no folder and no log. `diag::init` now only sets
+a flag; the first line logged (InitGL's) makes the folder with mkdir(2) on each
+prefix and writes the build line. The preset installer's logger (`presetLog`)
+calls `diag::init` itself, since it logs from the constructor. `--construct`
+must time the process's FIRST constructor, so it runs alone and is not in
+`--all`.
+
+**Bounce re-solved the curve on the GL thread.** Every Bounce change ran the
+whole RK4 solve: 2.7–7.5 ms on arm64, 3.8–11.8 ms on x86_64. The fall to the
+first impact does not depend on Bounce, so it is solved once and cached under a
+mutex; the tables are bit-identical over 1,803 solves on both. Bounce moving
+every frame at 1080p went from 9.1–9.4 to 5.9–6.2 ms an instant (the bench's
+third 1080p line; 5.7 in verify.sh's run). The flutter is still integrated on
+every change (open question 6).
 
 ---
 
@@ -315,13 +421,26 @@ gives one update, not a burst.**
 **The frame delta is clamped to 0.25 s**, so a scrub or a sleep advances the
 board by a quarter second rather than the whole drum.
 
+**A repeat draws, it does not skip (v0.1.1).** A repeat still runs the board
+pass from the state it has, so every draw Resolume asks for gets a picture;
+only the stepping is skipped. The guard's numbers are the fleet's (0.5 ms, 8 in
+a row), not tuned here.
+
+**The Bounce cache stops at bit-identical (v0.1.1).** A coarser flutter step
+would bring a Bounce change under 1 ms, but the table would no longer match
+v0.1.0's bit for bit, and the opaque films would no longer hash the same; left
+as open question 6.
+
+**Five presets, all Arena-only (v0.1.1).** There is no Preset control to mirror,
+so `presets/arena.json` is written by hand; see *Arena-native presets*.
+
 ---
 
 ## What is genuinely verified, and what is assumed
 
 **Verified, by measurement on this machine (M4 Max, macOS 26.4), `tools/verify.sh` green:**
 everything in the table above, at both rasters; all six negative controls
-caught; the mutation test; 23 of 23 controls alive at both rasters; the pipe's
+caught (nine from v0.1.1, below); the mutation test; 23 of 23 controls alive at both rasters; the pipe's
 byte count and hang-up status; the four shaders through glslc; the bundle
 universal, exporting `plugMain`, ad-hoc signed, probed under oxbow as
 SW Splitflap / SF01 / effect and rendering frames there; the render cost
@@ -331,19 +450,57 @@ SW Splitflap / SF01 / effect and rendering frames there; the render cost
 defaults (`tools/clips.sh`): every one reads as its picture, the churn shows
 as split cells, none floods to a single tone.
 
+**Added for v0.1.1 (2026-11-29, same machine):** `tools/verify.sh` ended "all
+checks passed" against a fresh universal build, its oxbow step and its "Arena
+presets" step included. Old code against new:
+
+- **`--repeats`**, Onset: 153 of 160 frames differ (152 at 320×180) → **0**.
+  Continuous, Interval and Manual passed on the old code too (the trap).
+- **`--hostclock`**: worst step 499,000 s → **2.2 ms** (real-time pacing
+  jitter); three flips on frame 22 (should be 35) → **36**; Interval 2 s off its
+  first latch on 70 of 70 frames → **0**; a small rise after the switch fired 1
+  and moved the board on 57 frames → **0 and 0**.
+- **`--glstate`**: 269 states left changed over 31 calls, every byte off under
+  culling (21 % with only blending) → **0**.
+- **`--construct`**: 5.5 ms, folder made, the quoted folder never made →
+  **0.015 ms**, no disk, folder and log made later.
+- **verify's repeat film**: 192 of 360 frames differ → **identical**.
+- **Negative controls**: 9 of 9 caught (6 of 6 before).
+- **An opaque clip draws the same bytes as v0.1.0**: three 720-frame films
+  hashed identically. Bounce's table bit-identical over 1,803 solves on arm64
+  and x86_64.
+- **Bench, three new lines at 1080p on the 96×54 board** (verify.sh's run): one
+  draw an instant 1.50 ms, three draws 1.81 ms, Bounce moving every frame
+  5.67 ms (5.9–6.2 in the fix's runs; 9.1–9.4 on the old code).
+- **Arena presets**: verify.sh's step, `arena_presets.py build . --check`: the
+  compiled-in XML is what `presets/arena.json` says.
+- **In Arena 7.29 on macOS**, through its REST API: the plugin loaded, all five
+  presets are listed and each recalls exactly (`arena_presets.py check`), and
+  each was drawn there as a still on a test picture (`arena_presets.py shots`).
+  None was checked moving.
+
 **Assumed, or not yet done:**
 
-- **Never loaded into Resolume on macOS.** On Windows the Arena gate has
-  (below): the Text parameter, the four groups and the RGB triple all present
-  as declared, 30 controls in all with the About block.
-- **Windows, in Resolume Arena 7.27.1** (win-lab, Mesa llvmpipe, no GPU, 2026-09-24): the v0.1.0 candidate DLL loads from Extra Effects, registers as `SW Splitflap` / `SF01` / effect, all 30 host controls match the declaration in name, order, type, range and default, it renders and Arena's log stays clean: 9 of the fleet gate's 9 checks, with 15 controls moving the picture (Cell Aspect under Fit off, Palette under the Colours drum). Seven controls read inert on the gate's still carrier by design: Flip Time, Stagger, Module Width, Update, Interval, Bounce and Drum Order act only while cells are moving or settle to the same tone, and the harness measures each of them; Audio was skipped for want of a sound device. Software rendering says nothing about a GPU or about speed.
+- **In Resolume on macOS, only driven through REST.** v0.1.1's presets were
+  checked in Arena 7.29 (above); the repeat guard, the clock switch,
+  `HostGLState` and the quiet constructor are proven by the harness against
+  what Arena does, not watched in Arena. **Whether Resolume ever leaves
+  blending or culling on is not verified**; `HostGLState` covers it either
+  way. On Windows the Arena gate has run v0.1.0 (below): the Text parameter,
+  the four groups and the RGB triple all present as declared, 30 controls in
+  all with the About block.
+- **Windows, v0.1.1**: WINDOWS_PENDING.
+- **Windows, v0.1.0 in Resolume Arena 7.27.1** (win-lab, Mesa llvmpipe, no GPU, 2026-09-24): the v0.1.0 candidate DLL loads from Extra Effects, registers as `SW Splitflap` / `SF01` / effect, all 30 host controls match the declaration in name, order, type, range and default, it renders and Arena's log stays clean: 9 of the fleet gate's 9 checks, with 15 controls moving the picture (Cell Aspect under Fit off, Palette under the Colours drum). Seven controls read inert on the gate's still carrier by design: Flip Time, Stagger, Module Width, Update, Interval, Bounce and Drum Order act only while cells are moving or settle to the same tone, and the harness measures each of them; Audio was skipped for want of a sound device. Software rendering says nothing about a GPU or about speed.
 - **No real audio.** The detector's thresholds are from synthetic spectra; the
   bins' magnitude law is unmeasured and the detector deliberately assumes
   nothing about it.
 - **This Mac's GPU, and GitHub's macOS runner** (the checks and the sweep pass
   there on software GL).
-- No presets, no OpenFX port. There is a user guide (`docs/USER-GUIDE.md`) and
-  a browser demo (`demo/`).
+- **Alpha, unchanged in v0.1.1:** the board is opaque by design, the Fit-off
+  surround is transparent, Mix blends premultiplied, and a keyed clip reads as
+  the clip over black.
+- No Preset control (the five presets are Arena-only), no OpenFX port. There is
+  a user guide (`docs/USER-GUIDE.md`) and a browser demo (`demo/`).
 
 ## What the release survey and film found (2026-09-24)
 
@@ -387,6 +544,61 @@ them about the plugin:
 5. **Cost at 4K on the largest board** is a third of a frame. The board shader
    fetches the state texel and the drum per pixel and branches per half; a
    coarser pass per cell for the static halves would cut most of it.
+6. **A Bounce change still integrates the flutter** (3–5 ms on the GL thread,
+   v0.1.1). A coarser step would bring it under 1 ms, but the table would no
+   longer be bit-identical to v0.1.0's.
+
+## Arena-native presets (v0.1.1)
+
+Five presets in Resolume's own preset menu, written by the fleet kit
+(`~/Projects/infrastructure/stoatworks-backend/resolume-presets/`). Ledger keyed
+`SF01` (`arena_presets_embed(splitflap_core … SF01)`).
+
+- **Departures Board**: 16 × 9 on the Text drum, Module Width 4, amber flaps
+  (1, 0.75, 0.25), Gap 10 %, Split Line 5 %, 60 ms a flap, 0.3 s stagger.
+- **Airport Colours**: the defaults on the Colours drum, Airport palette, 12
+  flaps.
+- **Slow Churn**: 48 × 27, 24 tones Shuffled, 0.25 s a flap, 0.5 s stagger,
+  Light Angle +30°, Bounce 0.75 (e = 0.45).
+- **Fine Mosaic**: 96 × 54, 8 white tones, 40 ms a flap, 50 ms stagger, Gap 2 %,
+  no split line, straight on, no bounce.
+- **Night Board**: 32 × 18, 16 tones Light to Dark, ice-blue (0.55, 0.85, 1.0),
+  Module Width 8, 0.12 s a flap, 0.4 s stagger, Light Angle −20°, Bounce 1
+  (e = 0.6).
+
+- **There is no Preset control, so every preset is Arena-only and
+  `presets/arena.json` is written by hand.** Edit it, then run
+  `python3 ~/Projects/infrastructure/stoatworks-backend/resolume-presets/arena_presets.py build <worktree>`,
+  which writes `presets/arena/**.xml`. `cmake/ArenaPresets.cmake` compiles that
+  in, so commit both: the build needs nothing but CMake. verify.sh's "Arena
+  presets" step runs the kit's `build . --check` and fails if the XML is stale;
+  it is skipped loudly when the kit is missing (`ARENA_PRESETS_KIT` overrides
+  the path).
+- **Choices are written by option NAME** ("Text", "Airport", "Shuffled",
+  "Light to Dark"), looked up in `presets/arena-schema.json`'s stored values,
+  never by position.
+- **`keep` (no preset touches them):** Fit and Cell Aspect (framing), Update
+  and Interval (when the board reads the clip is a show decision), Audio
+  (routing), Mix and Arena's Opacity. **Text** (the operator's message) is not
+  among the harvested controls in `arena-schema.json`, so no preset can carry
+  it either. The About block is text and buttons: never carried.
+- **`leave`, per preset:** a control the preset doesn't use stays as the user
+  had it: Palette everywhere but Airport Colours, Flaps on the Text drum
+  (Departures Board), Flap Colour on the Colours drum (Airport Colours).
+- **Against a running Arena:** `arena_presets.py harvest <worktree>` re-reads
+  the control list into `presets/arena-schema.json` (redo it when a control
+  changes); `check` and `shots` need Arena restarted on the new build, because
+  it reads the preset folder once, at startup.
+- **The install:** the constructor calls `installBundled` once per process,
+  only inside Arena or Avenue. It replaces only a preset it wrote and the user
+  hasn't edited, and never deletes one, so a renamed or dropped preset stays on
+  users' disks: keep the names stable. `STOATWORKS_ARENA_PRESETS=off` stops it.
+  `source/ArenaPresets.{h,cpp}` and `cmake/ArenaPresets.cmake` are vendored by
+  the kit's `sync.sh`: fix the master, never here.
+- In Arena 7.29 on macOS all five were listed, recalled exactly and drawn as
+  stills, never watched moving.
+
+---
 
 ## The browser demo
 
@@ -420,6 +632,11 @@ demo kit (`demo/vendor/`, vendored by stoatworks-backend's
   PrevState too; WebGL refuses that, so the page binds a 1 × 1 texel instead
   (the shader never reads it: OldGrid is zero). MaxUV is (1, 1). The About
   block is absent. The banner and the disclosure at the foot say all of it.
+- **v0.1.1 needed nothing here.** No shader changed and the solver's output is
+  bit-identical, so the splice and `check_shaders.py` are unchanged. The repeat
+  guard and the clock switch are not ported: the page declares seconds and
+  draws each frame once, so neither can arise. `HostGLState`, the quiet
+  constructor and the Arena presets are Resolume's business, not the page's.
 - The Worker is a **route** (`wrangler.toml`) behind a proxied `AAAA 100::`
   record (id `74e141745a5824fd0196d8f99d2e7d6c`) made through the API on
   2026-09-24, because stoatworks-labs.com is at Cloudflare's limit of 100

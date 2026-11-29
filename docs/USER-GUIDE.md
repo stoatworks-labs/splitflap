@@ -20,7 +20,7 @@ rendered by the offline harness rather than captured from Resolume. It's a 32 ×
 warm-white tones at 80 ms a flap, and the cells still on their way to the target are showing the
 drum's in-between flaps.*
 
-> **Before you rely on this:** it's released at **v0.1.0**, and still early days. The board is
+> **Before you rely on this:** this is **v0.1.1**, and still early days. The board is
 > measured rather than taken on trust, by a harness that drives the real plugin class and reads
 > each claim off the picture it rendered, at 640 × 360 and at 320 × 180. Between two targets every
 > cell of a 32-cell board makes exactly (target − current) mod N flips, counted as tone changes on
@@ -28,14 +28,19 @@ drum's in-between flaps.*
 > input lands on the nearest flap within the stated bound and then holds bit-identical. The flap
 > in the air follows a rigid-body solution the harness integrates itself, within half a pixel of a
 > 90-pixel half-cell, and lands on the stated frame. A resize and a regrid mid-flip keep every
-> flap, and loud audio on frame one fires nothing. Six deliberate faults are shown to make those
-> checks fail, and one character changed in the shipped shader is caught. All 23 controls are
-> shown to change the picture. It has **never been loaded into Resolume on macOS**: the one host
-> it's run in there is the fleet's own test host, `oxbow`.
+> flap, and loud audio on frame one fires nothing. From v0.1.1, three draws of every moment draw
+> what one does, Resolume's clock takes over without the board jumping, and Resolume's drawing
+> state comes back as it was handed over. Nine deliberate faults are shown to make those checks
+> fail, and one character changed in the shipped shader is caught. All 23 controls are shown to
+> change the picture. On macOS, Resolume has only driven v0.1.1 through Arena's REST API: it
+> loads in Arena 7.29, and its five presets are listed, each recalls exactly, and each was drawn
+> there as a still on a test picture, never watched moving. The fleet's own test host, `oxbow`,
+> has run it too.
 > On Windows, a build of v0.1.0 loads, registers and renders in Resolume Arena 7.27.1, with all
 > 30 controls matching what the plugin declares. That was on software rendering, so it says nothing
 > about a GPU, and the motor's time controls couldn't be shown moving there, because the gate's
-> carrier is a still picture and the board settles once. The harness measures them.
+> carrier is a still picture and the board settles once. The harness measures them. v0.1.1 on
+> Windows: WINDOWS_PENDING.
 > Try it on a spare layer before you put it in a show.
 >
 > This codebase was created with AI assistance, directed and reviewed by a human author.
@@ -228,6 +233,17 @@ row of units on one shaft would; cells whose targets differ still land at differ
 In every mode the board latches whatever is under it on its first frame, so it's never blank
 while it waits for an update.
 
+Resolume draws each frame more than once, for its preview, its output and its thumbnails, at the
+same time. From v0.1.1 only the first draw of a moment moves the board; the others show it as it
+stands. Before, every extra draw stepped the onset detector again, so in Onset mode the board
+updated a second time on the tail of a swell, and the preview and the output could disagree.
+
+For the first few frames after it loads, the plugin runs on its own steady clock while it works
+out whether the host counts time in seconds or milliseconds, then it switches to the host's. From
+v0.1.1 that switch carries on by exactly one of the host's frames. Before, the board jumped a
+quarter of a second of flips ahead at that moment, Interval mode updated early, and a quiet sound
+could trigger an Onset update.
+
 **Interval**: seconds between updates in Interval mode, **0.1 to 10 s** on a logarithmic slider;
 **2 s at the default of 0.65**.
 
@@ -262,6 +278,44 @@ it arrived. The motor keeps running underneath whatever Mix says.
 
 ---
 
+## Presets in Resolume's preset menu
+
+From v0.1.1, Resolume's own preset menu, the dropdown at the top of the effect's panel, has five
+presets for SW Splitflap. Splitflap has no Preset control of its own, so all five are Arena-only:
+
+- **Departures Board**: a 16 × 9 board on the Text drum, in modules of four, with amber flaps
+  (1.00, 0.75, 0.25), a 10 % gap and a 5 % split line, 60 ms a flap and 0.3 s of stagger. It
+  shows whatever message is in **Text**, where the clip is bright. Pick it for the classic look,
+  and type the message after.
+- **Airport Colours**: the defaults on the Colours drum and the Airport palette: a 32 × 18 board
+  of twelve black, cream, yellow, orange and red flaps at 80 ms a flap.
+- **Slow Churn**: 48 × 27 cells of 24 tones in shuffled order, 0.25 s a flap, 0.5 s of stagger,
+  Bounce at 0.75 on the slider (a restitution of 0.45) and the light 30° from above. Every change is a long scramble through unrelated
+  tones: a board that churns.
+- **Fine Mosaic**: the largest board, 96 × 54, eight white tones dark to light at 40 ms a flap,
+  50 ms of stagger, a 2 % gap, no split line, lit straight on and no bounce. The closest the
+  board gets to the picture.
+- **Night Board**: 32 × 18 cells of 16 ice-blue tones (0.55, 0.85, 1.00) printed light to dark,
+  in modules of eight, 0.12 s a flap with 0.4 s of stagger, the light 20° from below and Bounce
+  at 1 on the slider, where the first rebound reaches 72°. Fade-ups churn and fade-downs snap.
+
+`presets/arena.json`, in the source, has the exact names and values; the Board, Drum, Motor and
+Look sections above say what each value does. A preset that doesn't use a control leaves it as it
+is: **Palette** in every preset but Airport Colours, **Flaps** on the Text drum, and **Flap
+Colour** on the Colours drum.
+
+There's nothing to install. The first time Arena or Avenue loads Splitflap, it writes them into
+`Documents/Resolume Arena/Presets/Video Effects/SW Splitflap/` (Avenue's own folders in Avenue)
+before Resolume reads that folder, so they're there on the first launch. Loaded anywhere but
+Resolume, it writes nothing. They leave **Fit** and **Cell Aspect** (that's your framing),
+**Text** (your message), **Update** and **Interval** (when the board reads the clip is a show
+decision), the **Audio** routing, **Mix** and Arena's own Opacity alone. Splitflap only replaces
+a preset it wrote and you haven't changed: edit one and yours stays, delete one and it stays
+gone. Delete the whole `SW Splitflap` folder to get them all back, or set the environment
+variable `STOATWORKS_ARENA_PRESETS=off` to stop it writing anything.
+
+---
+
 ## How it works
 
 Once a frame:
@@ -270,7 +324,8 @@ Once a frame:
    quarter of a second so a scrub or a sleep advances the board by a quarter second rather than
    the whole drum. The spectrum is read from the Audio input and the onset detector stepped; the
    update decision for this frame (Continuous, the interval's tick, an onset, or a press) is made
-   here.
+   here. A draw at the same host time as the last one (Resolume's preview, output and
+   thumbnails) steps none of this and draws the board as it stands.
 2. **Copy.** The clip into a buffer with a mip chain, so a cell's mean is cheap to read.
 3. **Motor.** One fragment per cell, reading last frame's state texel and writing this frame's.
    If the update fires, the cell's mean is read as sixteen taps at the mip level whose texel is at
@@ -288,7 +343,12 @@ Once a frame:
 
 The fall table is computed on the CPU whenever Bounce changes: the rigid plate's fall by RK4 in
 double, the impacts at the stop interpolated inside the step, sampled to a table in flip units and
-pinned to exactly π after the last bounce.
+pinned to exactly π after the last bounce. From v0.1.1 the fall to the first impact, which doesn't
+depend on Bounce, is solved once and kept, so a Bounce change only works out the flutter again.
+The table is bit-identical to v0.1.0's.
+
+Around all of it, from v0.1.1, the plugin saves Resolume's OpenGL state, turns blending, depth
+test, culling and scissor off for its own passes, and puts everything back as it found it.
 
 ---
 
@@ -309,6 +369,12 @@ picture's area and nearly independent of the board's size; the motor pass is one
 and costs nothing worth measuring. On a machine running seven other builds the same binary read
 6.0, 7.4 and 11.6 ms, so treat the table as the cost on a quiet GPU rather than a promise. I
 haven't timed anything inside Resolume, or on Windows.
+
+From v0.1.1 the harness also times two habits of a real host at 1080p on the same board. Three
+draws of every moment, as Resolume draws them, cost about a fifth more than one (1.81 ms against
+1.50 ms an instant), because the repeats only draw. Bounce moving every frame, as a drag or
+automation moves it, costs about 6 ms an instant (5.7 to 6.2 ms over the runs), down from 9.1 to
+9.4 ms in v0.1.0.
 
 ---
 
@@ -349,6 +415,19 @@ digits and `- . : ! ? / ' &`. Lower case is folded to upper case; anything else 
 **Onset mode never fires.** Nothing is routed to Audio, or the level is steady: the detector fires
 on a rise in the spectrum, not on loudness. Route audio with transients, or use Interval.
 
+**Onset mode updates twice on one hit, or the preview and the output disagree.** From v0.1.1 they
+shouldn't. Resolume draws the same moment again for the preview, the output and a thumbnail, and
+each of those used to step the onset detector, so the tail of a swell fired a second update. If
+you still see it, it's a bug worth reporting, with the host and version.
+
+**The board jumps ahead a moment after the effect starts.** From v0.1.1 it shouldn't. That was
+the plugin moving from its own clock to Resolume's: the board leapt a quarter of a second of
+flips, Interval mode updated early and a quiet sound could fire an Onset update. If you still see
+it, report it with the host and version.
+
+**Resolume stalls for a moment when you add the effect.** From v0.1.1 it shouldn't: creating the
+effect used to start a shell command, a few milliseconds' work, and now takes microseconds.
+
 **The board resized and every cell jumped.** Columns or Rows changed, which re-maps the old state
 on to the new grid; each new cell takes the old cell at the same place on the board and finishes
 its count. A picture resize doesn't touch the state at all.
@@ -373,20 +452,29 @@ Windows  %LOCALAPPDATA%\splitflap\logs\splitflap.YYYY-MM-DD.log
 
 It records the build that was loaded, the GL vendor, renderer and version at load, which shader
 failed if one did, the host's clock and the unit the plugin decided it's in, and whether audio
-ever reached the layer.
+ever reached the layer. From v0.1.1 the folder and the file are made with the first line logged,
+when the plugin first sets up its graphics, not when Resolume creates it, and on macOS a quote in
+your home folder's name no longer stops the log being written.
+
+Before v0.1.1, a host that left culling on would have got no board at all, and one that left
+blending on a wrong picture. From v0.1.1 the plugin sets its own drawing state for its passes and
+gives Resolume's back afterwards. Whether Resolume ever leaves either on is untested.
 
 ---
 
 ## Known limits
 
-- **Never loaded into Resolume on macOS**, and nothing has driven the controls in a host there.
-  How 23 controls in four groups read in the inspector, and whether a Text parameter on an
-  effect is comfortable to edit there, is untested.
+- **In Resolume, only driven through Arena's REST API.** On macOS, v0.1.1 loads in Arena 7.29
+  and its five presets are listed, recalled exactly and drawn as stills on a test picture; nobody
+  has watched the board moving in Arena's window. How 23 controls in four groups read in the
+  inspector, and whether a Text parameter on an effect is comfortable to edit there, is
+  untested. The v0.1.1 fixes are proven by the harness, not in Resolume. v0.1.1 on Windows:
+  WINDOWS_PENDING.
 - **No real audio has reached it in a host.** The onset detector's thresholds were set on
   synthetic spectra, and nobody's measured what Resolume's 64 FFT bins carry; the detector sums
   over every bin, so their layout doesn't matter to it.
 - **The Text threshold is a constant** (a mean luma of 0.25, lowered from 0.5 before the tag on
-  the demo-clip survey). There's no control for it in v0.1.0.
+  the demo-clip survey). There's still no control for it in v0.1.1.
 - **Cells in a module share a start delay, not a shaft phase.** They start together and land
   when their own counts say; a real shared shaft would flip them in lockstep.
 - **The cell's mean is read from the driver's mip pyramid**, so a cell near a tone boundary can
@@ -394,8 +482,12 @@ ever reached the layer.
 - **Perspective is a fixed 10 % widening of the free edge** rather than a control, and the
   flap's projected height stays orthographic.
 - **Only ever run on an Apple M4 Max**, although the macOS build has an Intel slice in it.
+- **The board is opaque, by design.** Only the surround with Fit off is transparent, so a keyed
+  clip reads on the board as the clip over black.
+- **Dragging Bounce still costs a few milliseconds a frame**, for the flutter worked out again
+  each time it moves (see Performance).
 - **No sound.** FFGL has no audio output, so the board is silent. I know.
-- **No presets** and no OpenFX version.
+- **No Preset control**: the five presets are only in Resolume's own menu. No OpenFX version.
 - **There's a browser demo** at
   [splitflap-demo.stoatworks-labs.com](https://splitflap-demo.stoatworks-labs.com). It's a port
   to a web page rather than the plugin: the shaders run in WebGL2 and the CPU half (the fall
