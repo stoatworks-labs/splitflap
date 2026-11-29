@@ -238,7 +238,8 @@ Verified by measurement on this Mac (Apple Silicon, macOS 26.4), with
   and 30 frames that change Text, Drum and Columns: 0 states changed over 31
   calls, and 0 bytes of the picture differ from a clean context's. v0.1.0 left
   269 changed, and under culling every byte was off (21 % with only blending on).
-- **The constructor** (from v0.1.1). 0.015 ms and no disk (v0.1.0: 5.5 ms, the log
+- **The constructor** (from v0.1.1). 0.015 ms and no disk in the harness; inside
+  Resolume the first one also installs the bundled presets (v0.1.0: 5.5 ms, the log
   folder made through a shell); the first log line makes the folder, through a
   path with quotes in it, which v0.1.0 never made.
 - **Bounce's table** (from v0.1.1) is bit-identical to v0.1.0's over 1,803 solves,
