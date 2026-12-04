@@ -154,7 +154,7 @@ or the parameter list.
   proven by the harness, not in Arena; whether Resolume ever leaves blending or
   culling on is unknown. No real audio has reached it in a host. On Windows,
   v0.1.0 met Arena 7.27.1 in the fleet gate (software rendering); v0.1.1 on
-  Windows: WINDOWS_PENDING. CI runs the checks and the sweep on GitHub's macOS
+  Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded it with every control as declared and listed and recalled all 5 presets exactly; the gate passed 9 checks and failed none (2 skipped). CI runs the checks and the sweep on GitHub's macOS
   runner (software GL) and builds the Windows DLL.
 - No Preset control (the five presets are Arena-only), no OpenFX port. The user
   guide is `docs/USER-GUIDE.md`; the browser demo is `demo/` (see the section at

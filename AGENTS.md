@@ -11,7 +11,7 @@ and the fixes under *Resolume's habits, found for v0.1.1* in the traps. On macOS
 Resolume has only driven it through its REST API: v0.1.1 in Arena 7.29, the
 presets listed, recalled exactly and drawn as stills. v0.1.0's Windows build met
 the fleet's Arena gate (see *What is genuinely verified*); v0.1.1 on Windows:
-WINDOWS_PENDING.
+Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded it with every control as declared and listed and recalled all 5 presets exactly; the gate passed 9 checks and failed none (2 skipped).
 
 `CLAUDE.md` is the command reference. This file is the *why*: the idea, every
 number in the harness and where its tolerance comes from, whether each would
@@ -489,7 +489,7 @@ presets" step included. Old code against new:
   way. On Windows the Arena gate has run v0.1.0 (below): the Text parameter,
   the four groups and the RGB triple all present as declared, 30 controls in
   all with the About block.
-- **Windows, v0.1.1**: WINDOWS_PENDING.
+- **Windows, v0.1.1**: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded it with every control as declared and listed and recalled all 5 presets exactly; the gate passed 9 checks and failed none (2 skipped).
 - **Windows, v0.1.0 in Resolume Arena 7.27.1** (win-lab, Mesa llvmpipe, no GPU, 2026-09-24): the v0.1.0 candidate DLL loads from Extra Effects, registers as `SW Splitflap` / `SF01` / effect, all 30 host controls match the declaration in name, order, type, range and default, it renders and Arena's log stays clean: 9 of the fleet gate's 9 checks, with 15 controls moving the picture (Cell Aspect under Fit off, Palette under the Colours drum). Seven controls read inert on the gate's still carrier by design: Flip Time, Stagger, Module Width, Update, Interval, Bounce and Drum Order act only while cells are moving or settle to the same tone, and the harness measures each of them; Audio was skipped for want of a sound device. Software rendering says nothing about a GPU or about speed.
 - **No real audio.** The detector's thresholds are from synthetic spectra; the
   bins' magnitude law is unmeasured and the detector deliberately assumes

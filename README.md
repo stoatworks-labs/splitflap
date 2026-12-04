@@ -11,7 +11,7 @@
 > 7.29, and its five presets are listed, recalled exactly and drawn there as
 > stills on a test picture, never watched moving. On Windows, the v0.1.0
 > candidate passed the fleet's gate in Resolume Arena 7.27.1, on software
-> rendering; v0.1.1 on Windows: WINDOWS_PENDING. The flips, the fall and the
+> rendering; v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded it with every control as declared and listed and recalled all 5 presets exactly; the gate passed 9 checks and failed none (2 skipped). The flips, the fall and the
 > rest are measured one by one under Status.
 
 Your picture on a split-flap departures board, the clattery kind from old stations and
@@ -263,7 +263,7 @@ Verified by measurement on this Mac (Apple Silicon, macOS 26.4), with
   signs, and probes under oxbow as **SW Splitflap / SF01 / effect**.
 - **Arena presets** (from v0.1.1): `verify.sh`'s "Arena presets" step finds the
   preset XML compiled in is what `presets/arena.json` says.
-- **Windows, v0.1.1**: WINDOWS_PENDING.
+- **Windows, v0.1.1**: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded it with every control as declared and listed and recalled all 5 presets exactly; the gate passed 9 checks and failed none (2 skipped).
 - **Windows, v0.1.0 in Resolume Arena 7.27.1** (win-lab, Mesa llvmpipe, no GPU, 2026-09-24): the v0.1.0 candidate DLL loads from Extra Effects and registers as `SW Splitflap` / `SF01` / effect. All 30 host controls match the declaration in name, order, type, range and default, it renders, and Arena's log stays clean: 9 of the fleet gate's 9 checks, with 15 controls moving the picture (Cell Aspect under Fit off, Palette under the Colours drum). Seven controls read inert on the gate's still carrier, as expected: Flip Time, Stagger, Module Width, Update, Interval, Bounce and Drum Order only act while cells are moving or settle to the same tone, and the harness measures each of them. Audio was skipped for want of a sound device. Software rendering says nothing about a GPU or about speed.
 
 What isn't verified:
@@ -298,7 +298,7 @@ Build it (below) and run `cmake --install build`, which puts `Splitflap.bundle` 
 `~/Documents/Resolume Arena/Extra Effects`; for Avenue pass
 `--prefix "$HOME/Documents/Resolume Avenue/Extra Effects"`. On macOS, v0.1.1 has
 loaded in Arena 7.29, driven through its REST API; on Windows, v0.1.0's release
-DLL has, and v0.1.1 on Windows: WINDOWS_PENDING (see Status).
+DLL has, and v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded it with every control as declared and listed and recalled all 5 presets exactly; the gate passed 9 checks and failed none (2 skipped) (see Status).
 
 ## Building
 

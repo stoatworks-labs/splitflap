@@ -40,7 +40,7 @@ drum's in-between flaps.*
 > 30 controls matching what the plugin declares. That was on software rendering, so it says nothing
 > about a GPU, and the motor's time controls couldn't be shown moving there, because the gate's
 > carrier is a still picture and the board settles once. The harness measures them. v0.1.1 on
-> Windows: WINDOWS_PENDING.
+> Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded it with every control as declared and listed and recalled all 5 presets exactly; the gate passed 9 checks and failed none (2 skipped).
 > Try it on a spare layer before you put it in a show.
 >
 > This codebase was created with AI assistance, directed and reviewed by a human author.
@@ -469,7 +469,7 @@ gives Resolume's back afterwards. Whether Resolume ever leaves either on is unte
   has watched the board moving in Arena's window. How 23 controls in four groups read in the
   inspector, and whether a Text parameter on an effect is comfortable to edit there, is
   untested. The v0.1.1 fixes are proven by the harness, not in Resolume. v0.1.1 on Windows:
-  WINDOWS_PENDING.
+  Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded it with every control as declared and listed and recalled all 5 presets exactly; the gate passed 9 checks and failed none (2 skipped).
 - **No real audio has reached it in a host.** The onset detector's thresholds were set on
   synthetic spectra, and nobody's measured what Resolume's 64 FFT bins carry; the detector sums
   over every bin, so their layout doesn't matter to it.
