@@ -28,15 +28,15 @@ the plugin's offline harness (`sftest`) rather than captured from Resolume.</sub
 
 ## Download
 
-**[v0.1.0](https://github.com/stoatworks-labs/splitflap/releases/tag/v0.1.0)** — prebuilt for macOS and Windows. Pick your platform:
+**[v0.1.1](https://github.com/stoatworks-labs/splitflap/releases/tag/v0.1.1)** — prebuilt for macOS and Windows. Pick your platform:
 
 <details>
 <summary><b>macOS</b> — Universal (Apple Silicon + Intel)</summary>
 
 | Build | Download | Size |
 | --- | --- | --- |
-| Universal (Apple Silicon + Intel) · .dmg disk image | [`splitflap-0.1.0-macos-universal.dmg`](https://github.com/stoatworks-labs/splitflap/releases/download/v0.1.0/splitflap-0.1.0-macos-universal.dmg) | 236 KB |
-| Universal (Apple Silicon + Intel) · .zip archive | [`splitflap-macos-universal.zip`](https://github.com/stoatworks-labs/splitflap/releases/latest/download/splitflap-macos-universal.zip) | 195 KB |
+| Universal (Apple Silicon + Intel) · .dmg disk image | [`splitflap-0.1.1-macos-universal.dmg`](https://github.com/stoatworks-labs/splitflap/releases/download/v0.1.1/splitflap-0.1.1-macos-universal.dmg) | 284 KB |
+| Universal (Apple Silicon + Intel) · .zip archive | [`splitflap-macos-universal.zip`](https://github.com/stoatworks-labs/splitflap/releases/latest/download/splitflap-macos-universal.zip) | 236 KB |
 
 </details>
 
@@ -45,8 +45,8 @@ the plugin's offline harness (`sftest`) rather than captured from Resolume.</sub
 
 | Build | Download | Size |
 | --- | --- | --- |
-| x64 · .exe installer | [`splitflap-0.1.0-windows-x86_64-setup.exe`](https://github.com/stoatworks-labs/splitflap/releases/download/v0.1.0/splitflap-0.1.0-windows-x86_64-setup.exe) | 229 KB |
-| x64 · .zip archive | [`splitflap-windows-x86_64.zip`](https://github.com/stoatworks-labs/splitflap/releases/latest/download/splitflap-windows-x86_64.zip) | 123 KB |
+| x64 · .exe installer | [`splitflap-0.1.1-windows-x86_64-setup.exe`](https://github.com/stoatworks-labs/splitflap/releases/download/v0.1.1/splitflap-0.1.1-windows-x86_64-setup.exe) | 276 KB |
+| x64 · .zip archive | [`splitflap-windows-x86_64.zip`](https://github.com/stoatworks-labs/splitflap/releases/latest/download/splitflap-windows-x86_64.zip) | 151 KB |
 
 </details>
 
